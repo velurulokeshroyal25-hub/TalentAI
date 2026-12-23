@@ -1,0 +1,8 @@
+Jordan Lee
+jordan.lee@example.com
+
+About Me
+I am looking for my first job in tech. I worked on a school website using HTML and CSS.
+I like working with computers and I learned some Python in class.
+My goal is to join a good team where I can grow my career and learn more software skills.
+I helped my friends debug a small script and I always try my best to finish homework on time.

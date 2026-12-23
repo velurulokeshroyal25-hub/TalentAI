@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}Architecture &amp; AWS Mapping — TalentAI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">System Architecture &amp; Event-Driven Flow</h1>
+    <p class="page-subtitle">How TalentAI components interact locally and map cleanly to production AWS services.</p>
+  </div>
+</div>
+
+<section class="card mb-3">
+  <h2 class="card-title mb-2">End-to-End Event-Driven Pipeline</h2>
+  <div class="pipeline-steps">
+    <div class="pipeline-step">
+      <div class="pipeline-num">Stage 1 · Ingest</div>
+      <h4>Flask Upload Gate</h4>
+      <p>Checks session, CSRF, extension allowlist, 5 MB limit, and emits <span class="mono">RESUME_UPLOADED</span>.</p>
+    </div>
+    <div class="pipeline-step">
+      <div class="pipeline-num">Stage 2 · Extract</div>
+      <h4>Format Extractors</h4>
+      <p>Magic-byte check + PyPDF2 / python-docx / UTF-8 decoder emits <span class="mono">TEXT_EXTRACTED</span>.</p>
+    </div>
+    <div class="pipeline-step">
+      <div class="pipeline-num">Stage 3 · Parse</div>
+      <h4>Regex NLP Engine</h4>
+      <p>Extracts name, email, phone, education &amp; 24 skills; emits <span class="mono">PROFILE_PARSED</span>.</p>
+    </div>
+    <div class="pipeline-step">
+      <div class="pipeline-num">Stage 4 · Score</div>
+      <h4>4D Scoring Model</h4>
+      <p>Computes Impact, Brevity, Style &amp; Soft Skills; emits <span class="mono">TALENT_SCORED</span>.</p>
+    </div>
+    <div class="pipeline-step">
+      <div class="pipeline-num">Stage 5 · Store &amp; Route</div>
+      <h4>RBAC + Audit Log</h4>
+      <p>Persists to SQLite, logs <span class="mono">RECORD_PERSISTED</span>, enforces admin vs owner views.</p>
+    </div>
+  </div>
+</section>
+
+<section class="card mb-3">
+  <h2 class="card-title mb-2">Local Component to AWS Cloud Architecture Mapping</h2>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>TalentAI Component</th>
+          <th>Responsibility</th>
+          <th>AWS Production Equivalent</th>
+          <th>Security / Cost Benefit</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="fw-700">Nginx + Gunicorn</td>
+          <td>TLS termination, upload limit, WSGI worker pooling</td>
+          <td>ALB + EC2 Auto Scaling / ECS Fargate</td>
+          <td>Zero idle exposure, horizontal scaling</td>
+        </tr>
+        <tr>
+          <td class="fw-700">Flask Upload Folder</td>
+          <td>UUID-named resume blob storage (PDF/DOCX/TXT)</td>
+          <td>Amazon S3 (SSE-KMS + Block Public Access)</td>
+          <td>11-nines durability, lifecycle tiering to Glacier</td>
+        </tr>
+        <tr>
+          <td class="fw-700">In-Process EventBus</td>
+          <td>Pub/Sub dispatch for correlated pipeline events</td>
+          <td>Amazon EventBridge / SNS + SQS</td>
+          <td>Decoupled retries, dead-letter queue resiliency</td>
+        </tr>
+        <tr>
+          <td class="fw-700">Extractor + NLP + Scorer</td>
+          <td>PyPDF2, python-docx, regex parsing, 4D scoring</td>
+          <td>AWS Lambda (Python runtime)</td>
+          <td>Pay-per-millisecond serverless execution</td>
+        </tr>
+        <tr>
+          <td class="fw-700">SQLite Database</td>
+          <td>Users, candidates, scores, activity logs</td>
+          <td>Amazon RDS (PostgreSQL) / DynamoDB</td>
+          <td>Encrypted at rest, Multi-AZ automated backups</td>
+        </tr>
+        <tr>
+          <td class="fw-700">RBAC Decorators</td>
+          <td>Admin vs standard user access &amp; ownership checks</td>
+          <td>AWS IAM + Amazon Cognito</td>
+          <td>Least-privilege roles, MFA &amp; JWT verification</td>
+        </tr>
+        <tr>
+          <td class="fw-700">Activity Logs Table</td>
+          <td>Correlated timings, errors, security denials</td>
+          <td>Amazon CloudWatch Logs &amp; Alarms</td>
+          <td>Real-time latency/error metrics &amp; retention policies</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <h2 class="card-title mb-2">Controlled 24-Skill Technical Vocabulary</h2>
+  <p class="text-muted text-sm mb-2">Precision-tuned regex patterns with boundary checks prevent false positives (e.g., <em>Java</em> does not match <em>JavaScript</em>, and <em>Git</em> does not match <em>GitHub</em>).</p>
+  <div class="chip-list">
+    {% for s in skills %}
+      <span class="chip">{{ s }}</span>
+    {% endfor %}
+  </div>
+</section>
+{% endblock %}

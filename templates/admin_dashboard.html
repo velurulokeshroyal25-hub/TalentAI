@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+{% block title %}HR Admin Pipeline — TalentAI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">HR Pipeline Dashboard</h1>
+    <p class="page-subtitle">Full cross-user candidate visibility, multi-dimensional analytics, audit monitoring, and CSV export.</p>
+  </div>
+  <div class="flex gap-2 flex-wrap">
+    <a class="btn btn-emerald" href="{{ url_for('admin.export_csv', q=filters.q, skill=filters.skill, format=filters.format, min_score=filters.min_score) }}">
+      Export CSV
+    </a>
+    <a class="btn btn-secondary" href="{{ url_for('admin.logs') }}">View Audit Logs</a>
+  </div>
+</div>
+
+<section class="grid grid-4 mb-3">
+  <div class="kpi-card">
+    <div class="kpi-label">Total Resumes</div>
+    <div class="kpi-value">{{ stats.total_resumes }}</div>
+    <div class="kpi-meta">{{ stats.format_counts.pdf }} PDF · {{ stats.format_counts.docx }} DOCX · {{ stats.format_counts.txt }} TXT</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Avg Talent Score</div>
+    <div class="kpi-value">{{ stats.avg_overall }}</div>
+    <div class="kpi-meta">Top score: {{ stats.top_score }}/100</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Strong Matches (80+)</div>
+    <div class="kpi-value">{{ stats.strong_matches }}</div>
+    <div class="kpi-meta">{{ users|length }} active user accounts</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Avg Pipeline Time</div>
+    <div class="kpi-value">{{ stats.avg_processing_ms }}<span style="font-size:1rem;font-weight:600;"> ms</span></div>
+    <div class="kpi-meta">Extract + Parse + Score + DB</div>
+  </div>
+</section>
+
+<section class="grid grid-2 mb-3">
+  <div class="card">
+    <h2 class="card-title mb-2">Average Dimension Scores</h2>
+    <div class="bar-row">
+      <div class="bar-head"><span>Impact (30% weight)</span><span>{{ stats.avg_impact }}/100</span></div>
+      <div class="bar-track"><div class="bar-fill impact" style="width: {{ stats.avg_impact }}%"></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-head"><span>Brevity (20% weight)</span><span>{{ stats.avg_brevity }}/100</span></div>
+      <div class="bar-track"><div class="bar-fill brevity" style="width: {{ stats.avg_brevity }}%"></div></div>
+    </div>
+    <div class="bar-row">
+      <div class="bar-head"><span>Style (25% weight)</span><span>{{ stats.avg_style }}/100</span></div>
+      <div class="bar-track"><div class="bar-fill style" style="width: {{ stats.avg_style }}%"></div></div>
+    </div>
+    <div class="bar-row mb-0">
+      <div class="bar-head"><span>Soft Skills (25% weight)</span><span>{{ stats.avg_soft_skills }}/100</span></div>
+      <div class="bar-track"><div class="bar-fill soft" style="width: {{ stats.avg_soft_skills }}%"></div></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="card-title mb-2">Top Technical Skills Across Pipeline</h2>
+    {% if stats.top_skills %}
+      {% set max_count = stats.top_skills[0].count %}
+      {% for sk in stats.top_skills[:6] %}
+        <div class="bar-row {% if loop.last %}mb-0{% endif %}">
+          <div class="bar-head">
+            <span>{{ sk.name }}</span>
+            <span>{{ sk.count }} candidate{{ 's' if sk.count != 1 else '' }}</span>
+          </div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width: {{ (sk.count / max_count * 100)|round(1) }}%"></div>
+          </div>
+        </div>
+      {% endfor %}
+    {% else %}
+      <p class="text-muted text-sm mb-0">Upload resumes to populate skill demand analytics.</p>
+    {% endif %}
+  </div>
+</section>
+
+<section class="card mb-3">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Quick Upload to Pipeline</h2>
+      <p class="card-subtitle">Admins can also ingest resumes directly from this dashboard.</p>
+    </div>
+  </div>
+  <form class="flex gap-2 flex-wrap items-center" method="post" action="{{ url_for('main.upload') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input class="form-control" style="max-width:340px;" type="file" name="resume" accept=".pdf,.docx,.txt" required>
+    <button type="submit" class="btn btn-primary">Upload &amp; Score</button>
+  </form>
+</section>
+
+<section class="card mb-3">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">All Candidates ({{ candidates|length }})</h2>
+      <p class="card-subtitle">Filter by keyword, technical skill, format, or minimum overall score.</p>
+    </div>
+    <button type="button" class="btn btn-secondary btn-sm" data-compare-selected>Compare Selected (2–4)</button>
+  </div>
+
+  <form class="filter-bar mb-3" method="get" action="{{ url_for('admin.dashboard') }}">
+    <input class="form-control" type="text" name="q" value="{{ filters.q }}" placeholder="Name, email, skill, file...">
+    <select class="form-control" name="skill">
+      <option value="">All 24 Skills</option>
+      {% for s in skills %}
+        <option value="{{ s }}" {% if filters.skill == s %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <select class="form-control" name="format">
+      <option value="">All Formats</option>
+      <option value="pdf" {% if filters.format == 'pdf' %}selected{% endif %}>PDF</option>
+      <option value="docx" {% if filters.format == 'docx' %}selected{% endif %}>DOCX</option>
+      <option value="txt" {% if filters.format == 'txt' %}selected{% endif %}>TXT</option>
+    </select>
+    <input class="form-control" style="min-width:110px;width:120px;" type="number" step="1" min="0" max="100"
+           name="min_score" value="{{ filters.min_score }}" placeholder="Min Score">
+    <select class="form-control" name="sort">
+      <option value="overall_score" {% if filters.sort == 'overall_score' %}selected{% endif %}>Sort: Overall</option>
+      <option value="impact_score" {% if filters.sort == 'impact_score' %}selected{% endif %}>Sort: Impact</option>
+      <option value="skill_count" {% if filters.sort == 'skill_count' %}selected{% endif %}>Sort: Skills</option>
+      <option value="created_at" {% if filters.sort == 'created_at' %}selected{% endif %}>Sort: Newest</option>
+      <option value="extracted_name" {% if filters.sort == 'extracted_name' %}selected{% endif %}>Sort: Name</option>
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Apply</button>
+    <a class="btn btn-secondary btn-sm" href="{{ url_for('admin.dashboard') }}">Reset</a>
+  </form>
+
+  {% if candidates %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>Candidate</th>
+          <th>Contact</th>
+          <th>Fmt</th>
+          <th>Skills</th>
+          <th>Impact</th>
+          <th>Brev.</th>
+          <th>Style</th>
+          <th>Soft</th>
+          <th>Overall</th>
+          <th>Tier</th>
+          <th>Owner</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in candidates %}
+        <tr>
+          <td><input class="compare-check" type="checkbox" value="{{ c.id }}" aria-label="Select {{ c.extracted_name }}"></td>
+          <td>
+            <div class="fw-700"><a href="{{ url_for('main.candidate_detail', candidate_id=c.id) }}">{{ c.extracted_name }}</a></div>
+            <div class="text-subtle text-sm">{{ c.original_filename }}</div>
+          </td>
+          <td class="text-sm">
+            <div>{{ c.extracted_email or '—' }}</div>
+            <div class="text-subtle">{{ c.extracted_phone or '—' }}</div>
+          </td>
+          <td><span class="badge badge-slate">{{ c.file_type.upper() }}</span></td>
+          <td>{{ c.skill_count }}/24</td>
+          <td>{{ c.impact_score }}</td>
+          <td>{{ c.brevity_score }}</td>
+          <td>{{ c.style_score }}</td>
+          <td>{{ c.soft_skills_score }}</td>
+          <td class="fw-700">{{ c.overall_score }}</td>
+          <td>
+            {% if c.tier == 'Strong Match' %}
+              <span class="badge badge-emerald">{{ c.tier }}</span>
+            {% elif c.tier == 'Qualified' %}
+              <span class="badge badge-primary">{{ c.tier }}</span>
+            {% elif c.tier == 'Developing' %}
+              <span class="badge badge-amber">{{ c.tier }}</span>
+            {% else %}
+              <span class="badge badge-rose">{{ c.tier }}</span>
+            {% endif %}
+          </td>
+          <td class="text-sm text-muted">{{ c.owner_email }}</td>
+          <td>
+            <div class="flex gap-2">
+              <a class="btn btn-secondary btn-sm" href="{{ url_for('main.candidate_detail', candidate_id=c.id) }}">View</a>
+              <form class="inline-form" method="post" action="{{ url_for('main.candidate_delete', candidate_id=c.id) }}"
+                    data-confirm="Delete '{{ c.extracted_name }}' from the pipeline?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm">Del</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="text-muted mb-0">No candidates match the current filters.</p>
+  {% endif %}
+</section>
+
+<section class="grid grid-asym">
+  <div class="card">
+    <div class="card-header">
+      <h2 class="card-title">Recent Pipeline Events</h2>
+      <a class="btn btn-secondary btn-sm" href="{{ url_for('admin.logs') }}">All Logs</a>
+    </div>
+    {% if recent_logs %}
+    <ul class="timeline">
+      {% for ev in recent_logs %}
+      <li class="status-{{ ev.status }}">
+        <div class="flex justify-between gap-2 flex-wrap">
+          <strong>{{ ev.event_type }}</strong>
+          <span class="text-subtle mono">{{ ev.created_at }}</span>
+        </div>
+        <div class="text-muted">{{ ev.message }}</div>
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+      <p class="text-muted text-sm mb-0">No events logged yet.</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 class="card-title mb-2">User Accounts &amp; Roles</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>User</th><th>Role</th><th>Uploads</th><th>Avg</th></tr>
+        </thead>
+        <tbody>
+          {% for u in users %}
+          <tr>
+            <td>
+              <div class="fw-700">{{ u.full_name }}</div>
+              <div class="text-subtle text-sm">{{ u.email }}</div>
+            </td>
+            <td><span class="badge {% if u.role == 'admin' %}badge-primary{% else %}badge-slate{% endif %}">{{ u.role|upper }}</span></td>
+            <td>{{ u.upload_count }}</td>
+            <td>{{ u.avg_score if u.avg_score is not none else '—' }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</section>
+{% endblock %}

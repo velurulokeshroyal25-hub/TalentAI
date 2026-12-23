@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% block title %}Activity Logs — TalentAI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Event-Driven Activity Logs</h1>
+    <p class="page-subtitle">Immutable audit trail across ingestion, extraction, parsing, scoring, auth, RBAC, and reporting.</p>
+  </div>
+  <a class="btn btn-secondary" href="{{ url_for('admin.dashboard') }}">← Back to HR Pipeline</a>
+</div>
+
+<section class="card">
+  <form class="filter-bar mb-3" method="get" action="{{ url_for('admin.logs') }}">
+    <select class="form-control" name="event_type">
+      <option value="">All Event Types</option>
+      {% for et in event_types %}
+        <option value="{{ et }}" {% if selected_event == et %}selected{% endif %}>{{ et }}</option>
+      {% endfor %}
+    </select>
+    <select class="form-control" name="status">
+      <option value="">All Statuses</option>
+      <option value="success" {% if selected_status == 'success' %}selected{% endif %}>Success</option>
+      <option value="warning" {% if selected_status == 'warning' %}selected{% endif %}>Warning</option>
+      <option value="error" {% if selected_status == 'error' %}selected{% endif %}>Error</option>
+    </select>
+    <button type="submit" class="btn btn-primary btn-sm">Filter</button>
+    <a class="btn btn-secondary btn-sm" href="{{ url_for('admin.logs') }}">Reset</a>
+  </form>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Timestamp (UTC)</th>
+          <th>Event</th>
+          <th>Stage</th>
+          <th>Status</th>
+          <th>User</th>
+          <th>Correlation</th>
+          <th>Latency</th>
+          <th>Message</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in logs %}
+        <tr>
+          <td class="mono text-subtle">{{ row.created_at }}</td>
+          <td class="mono fw-700">{{ row.event_type }}</td>
+          <td>{{ row.stage }}</td>
+          <td>
+            {% if row.status == 'success' %}
+              <span class="badge badge-emerald">success</span>
+            {% elif row.status == 'warning' %}
+              <span class="badge badge-amber">warning</span>
+            {% else %}
+              <span class="badge badge-rose">error</span>
+            {% endif %}
+          </td>
+          <td class="text-sm">{{ row.user_email or 'system' }}</td>
+          <td class="mono text-subtle">{{ row.correlation_id or '—' }}</td>
+          <td class="text-sm">{{ (row.duration_ms|string + ' ms') if row.duration_ms is not none else '—' }}</td>
+          <td class="text-sm">{{ row.message }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="8" class="text-muted">No matching activity logs.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

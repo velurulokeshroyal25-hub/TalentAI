@@ -1,0 +1,49 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Parameters:
+  SecretKey:
+    Type: String
+    NoEcho: true
+Resources:
+  UsersTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      PrimaryKey: {Name: user_id, Type: String}
+  CandidatesTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      PrimaryKey: {Name: candidate_id, Type: String}
+  ActivityTable:
+    Type: AWS::Serverless::SimpleTable
+    Properties:
+      PrimaryKey: {Name: log_id, Type: String}
+  AlertTopic:
+    Type: AWS::SNS::Topic
+  TalentAIFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: .
+      Handler: lambda_handler.handler
+      Runtime: python3.15
+      Timeout: 30
+      MemorySize: 512
+      Environment:
+        Variables:
+          FLASK_SECRET_KEY: !Ref SecretKey
+          TALENTAI_LOCAL_DEMO: 'false'
+          DYNAMODB_USERS_TABLE: !Ref UsersTable
+          DYNAMODB_CANDIDATES_TABLE: !Ref CandidatesTable
+          DYNAMODB_ACTIVITY_TABLE: !Ref ActivityTable
+          SNS_TOPIC_ARN: !Ref AlertTopic
+          UPLOAD_FOLDER: /tmp/uploads
+      Policies:
+        - DynamoDBCrudPolicy: {TableName: !Ref UsersTable}
+        - DynamoDBCrudPolicy: {TableName: !Ref CandidatesTable}
+        - DynamoDBCrudPolicy: {TableName: !Ref ActivityTable}
+        - SNSPublishMessagePolicy: {TopicName: !GetAtt AlertTopic.TopicName}
+      Events:
+        Root:
+          Type: HttpApi
+Outputs:
+  Url:
+    Value: !Sub "https://${ServerlessHttpApi}.execute-api.${AWS::Region}.amazonaws.com/"

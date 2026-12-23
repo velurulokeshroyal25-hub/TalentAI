@@ -1,0 +1,95 @@
+{% extends "base.html" %}
+{% block title %}Candidate Profile{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Candidate Score &amp; Extraction Report</h1>
+    <p class="muted">Detailed multi-dimensional breakdown and extracted NLP profile.</p>
+  </div>
+  <a href="{{ url_for('index') }}" class="btn btn-outline">Back to Pipeline</a>
+</section>
+
+{% if error %}
+<div class="card error-card">
+  <h2>{{ error }}</h2>
+  <p class="muted">Please return to the pipeline dashboard.</p>
+</div>
+{% elif candidate %}
+<div class="detail-grid">
+  <section class="card detail-main">
+    <div class="detail-header">
+      <div>
+        <h2>{{ candidate.candidate_name }}</h2>
+        <p class="muted">{{ candidate.job_role }} &bull; Uploaded by {{ candidate.uploader_name }}</p>
+      </div>
+      <div class="overall-badge {{ 'score-high' if candidate.scores.overall >= 80 else ('score-mid' if candidate.scores.overall >= 60 else 'score-low') }}">
+        <span>Overall</span>
+        <strong>{{ candidate.scores.overall }}</strong>
+      </div>
+    </div>
+
+    <div class="meta-pills">
+      <span class="meta-pill"><strong>Email:</strong> {{ candidate.email }}</span>
+      <span class="meta-pill"><strong>Phone:</strong> {{ candidate.phone }}</span>
+      <span class="meta-pill"><strong>Format:</strong> {{ candidate.file_type | upper }} ({{ candidate.word_count }} words)</span>
+      <span class="meta-pill"><strong>Status:</strong> <span id="detailStatusText">{{ candidate.status }}</span></span>
+    </div>
+
+    {% if user.role == 'admin' %}
+    <div class="admin-status-box">
+      <label for="detailStatusSelect">HR Admin Pipeline Status:</label>
+      <select id="detailStatusSelect" data-id="{{ candidate.candidate_id }}">
+        {% for st in statuses %}
+        <option value="{{ st }}" {% if candidate.status == st %}selected{% endif %}>{{ st }}</option>
+        {% endfor %}
+      </select>
+    </div>
+    {% endif %}
+
+    <h3>Extracted Technical Skills ({{ candidate.skills | length }} / 24)</h3>
+    <div class="chip-wrap">
+      {% if candidate.skills %}
+        {% for sk in candidate.skills %}
+        <span class="chip chip-primary">{{ sk }}</span>
+        {% endfor %}
+      {% else %}
+        <span class="muted">No skills from the 24-skill vocabulary detected.</span>
+      {% endif %}
+    </div>
+
+    <h3>Automated Feedback &amp; Recommendations</h3>
+    <ul class="feedback-list">
+      {% for tip in candidate.feedback %}
+      <li>{{ tip }}</li>
+      {% endfor %}
+    </ul>
+
+    <h3>Extracted Text Preview</h3>
+    <pre class="text-preview">{{ candidate.raw_text_preview }}</pre>
+  </section>
+
+  <section class="card detail-scores">
+    <h3>4-Dimension Scoring Breakdown</h3>
+    {% set dims = [
+      ('Impact (30%)', candidate.scores.impact, 'Quantifiable metrics and action verbs'),
+      ('Style (25%)', candidate.scores.style, 'Resume structure, sections & contact info'),
+      ('Soft Skills (25%)', candidate.scores.soft_skills, 'Leadership, collaboration & communication'),
+      ('Brevity (20%)', candidate.scores.brevity, 'Optimal screening length & bullet density')
+    ] %}
+    {% for label, val, desc in dims %}
+    <div class="dim-block">
+      <div class="dim-row">
+        <strong>{{ label }}</strong>
+        <span>{{ val }} / 100</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" style="width: {{ val }}%"></div>
+      </div>
+      <p class="muted dim-desc">{{ desc }}</p>
+    </div>
+    {% endfor %}
+  </section>
+</div>
+{% endif %}
+{% endblock %}

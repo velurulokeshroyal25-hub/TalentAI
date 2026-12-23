@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{% block title %}TalentAI{% endblock %} — Event-Driven Resume Intelligence</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="container nav-inner">
+      <a href="{{ url_for('index') }}" class="brand">
+        <span class="brand-icon">TA</span>
+        <span class="brand-text">Talent<strong>AI</strong></span>
+      </a>
+
+      <nav class="nav-links" id="navLinks">
+        <a href="{{ url_for('index') }}" class="nav-link {% if request.path == '/' %}active{% endif %}">Pipeline</a>
+        {% if user %}
+        <a href="{{ url_for('upload_page') }}" class="nav-link {% if request.path == '/upload' %}active{% endif %}">Upload Resume</a>
+        <a href="{{ url_for('activity_page') }}" class="nav-link {% if request.path == '/activity' %}active{% endif %}">SNS &amp; Activity</a>
+        {% endif %}
+      </nav>
+
+      <div class="nav-actions">
+        <span class="env-badge {{ 'env-aws' if use_aws else 'env-local' }}" title="Active Storage &amp; Notification Mode">
+          <span class="dot"></span>
+          {{ 'AWS DynamoDB + SNS' if use_aws else 'Local Demo Mode' }}
+        </span>
+
+        {% if user %}
+        <div class="user-pill">
+          <span class="role-tag {{ 'role-admin' if user.role == 'admin' else 'role-user' }}">
+            {{ 'HR Admin' if user.role == 'admin' else 'Standard User' }}
+          </span>
+          <span class="user-name">{{ user.name }}</span>
+        </div>
+        <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Sign Out</button>
+        {% else %}
+        <a href="{{ url_for('login_page') }}" class="btn btn-primary btn-sm">Sign In</a>
+        {% endif %}
+
+        <button class="nav-toggle" id="navToggle" aria-label="Toggle Menu">&#9776;</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="main-content">
+    <div class="container">
+      {% block content %}{% endblock %}
+    </div>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>TalentAI &mdash; Automated Resume Extraction, NLP Parsing &amp; Multi-Dimensional Scoring</span>
+      <span>Flask &bull; Boto3 &bull; Amazon DynamoDB &bull; Amazon SNS &bull; IAM RBAC</span>
+    </div>
+  </footer>
+
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

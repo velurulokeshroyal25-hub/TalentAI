@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Upload Resume{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Resume Extraction &amp; Scoring Studio</h1>
+    <p class="muted">Upload a PDF, DOCX, or TXT resume (or paste raw text) to trigger real-time NLP parsing, 4-dimension scoring, and SNS alerts.</p>
+  </div>
+  <a href="{{ url_for('index') }}" class="btn btn-outline">Back to Pipeline</a>
+</section>
+
+<div class="upload-layout">
+  <section class="card upload-panel">
+    <form id="resumeUploadForm">
+      <div class="form-group">
+        <label for="jobRole">Target Job Role</label>
+        <input type="text" id="jobRole" name="job_role" value="Senior Cloud Engineer" required placeholder="e.g., Full-Stack Developer, Data Scientist" />
+      </div>
+
+      <div class="tab-bar">
+        <button type="button" class="tab-btn active" data-tab="fileTab">Upload File (PDF / DOCX / TXT)</button>
+        <button type="button" class="tab-btn" data-tab="pasteTab">Paste Resume Text</button>
+      </div>
+
+      <div class="tab-panel active" data-panel="fileTab">
+        <label class="dropzone" id="dropzone" for="resumeFile">
+          <input type="file" id="resumeFile" name="resume_file" accept=".pdf,.docx,.txt" hidden />
+          <div class="dropzone-icon">&#128196;</div>
+          <p class="dropzone-title" id="dropzoneLabel">Drag &amp; drop resume here, or <span>browse files</span></p>
+          <p class="dropzone-hint">Supports PDF, DOCX, and TXT up to 10 MB</p>
+        </label>
+      </div>
+
+      <div class="tab-panel" data-panel="pasteTab">
+        <div class="form-group">
+          <div class="label-row">
+            <label for="resumeText">Resume Plain Text</label>
+            <button type="button" class="btn btn-ghost btn-xs" id="fillSampleResumeBtn">Fill Sample Resume</button>
+          </div>
+          <textarea id="resumeText" name="resume_text" rows="11" placeholder="Paste candidate resume text here..."></textarea>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block" id="submitResumeBtn">
+        Extract, Parse &amp; Score Resume
+      </button>
+    </form>
+  </section>
+
+  <section class="card result-panel" id="uploadResultPanel">
+    <div class="empty-state" id="uploadEmptyState">
+      <div class="empty-icon">&#9889;</div>
+      <h3>Ready for Real-Time Pipeline</h3>
+      <p class="muted">Upload or paste a resume to inspect extracted contact details, matched skills from the 24-skill vocabulary, 4-dimension scores, and SNS event status.</p>
+      <div class="vocab-preview">
+        <span class="muted">Tracked 24-Skill Vocabulary:</span>
+        <div class="chip-wrap">
+          {% for sk in skills_vocab %}
+          <span class="chip chip-muted">{{ sk }}</span>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+
+    <div id="uploadResultContent" class="hidden"></div>
+  </section>
+</div>
+{% endblock %}

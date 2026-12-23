@@ -1,0 +1,152 @@
+{% extends "base.html" %}
+{% block title %}Talent Pipeline{% endblock %}
+
+{% block content %}
+{% if not user %}
+<section class="hero-card card">
+  <div class="hero-content">
+    <span class="hero-eyebrow">Event-Driven Resume Intelligence Pipeline</span>
+    <h1>Screen, Parse &amp; Score Resumes in Real Time</h1>
+    <p class="hero-sub">
+      TalentAI automates candidate intake across <strong>PDF, DOCX, and plain-text</strong> resumes using
+      a regex NLP engine (24-skill vocabulary), a 4-dimension scoring model
+      (<em>Impact, Brevity, Style, Soft Skills</em>), role-based access control, and Amazon SNS alerts.
+    </p>
+    <div class="hero-cta">
+      <button type="button" class="btn btn-primary demo-login-btn" data-email="admin@talentai.io" data-pass="Admin@123">
+        Launch as HR Admin
+      </button>
+      <button type="button" class="btn btn-outline demo-login-btn" data-email="recruiter@talentai.io" data-pass="User@123">
+        Launch as Standard User
+      </button>
+      <a href="{{ url_for('login_page') }}" class="btn btn-ghost">Custom Sign In / Register</a>
+    </div>
+  </div>
+  <div class="hero-grid">
+    <div class="feature-tile">
+      <h3>Multi-Format Extraction</h3>
+      <p>PyPDF2 &amp; python-docx extract clean text from PDF, Word, and TXT resumes.</p>
+    </div>
+    <div class="feature-tile">
+      <h3>24-Skill Regex NLP</h3>
+      <p>Identifies candidate name, email, phone, and 24 core technical skills.</p>
+    </div>
+    <div class="feature-tile">
+      <h3>4D Talent Scoring</h3>
+      <p>Rates Impact (30%), Style (25%), Soft Skills (25%), and Brevity (20%).</p>
+    </div>
+    <div class="feature-tile">
+      <h3>RBAC &amp; Amazon SNS</h3>
+      <p>HR Admins view all records &amp; export CSV; users manage their own uploads.</p>
+    </div>
+  </div>
+</section>
+{% else %}
+<section class="dashboard-header">
+  <div>
+    <h1>{{ 'HR Admin Talent Pipeline' if user.role == 'admin' else 'My Uploaded Candidates' }}</h1>
+    <p class="muted">
+      {{ 'Full pipeline visibility across all recruiters with status management and CSV export.' if user.role == 'admin' else 'Role-scoped view: showing candidates uploaded by your account.' }}
+    </p>
+  </div>
+  <div class="header-actions">
+    <a href="{{ url_for('upload_page') }}" class="btn btn-primary">+ Upload Resume</a>
+    {% if user.role == 'admin' %}
+    <button id="exportCsvBtn" type="button" class="btn btn-outline">Export CSV Report</button>
+    {% endif %}
+  </div>
+</section>
+
+<section class="kpi-grid" id="kpiGrid">
+  <div class="kpi-card card">
+    <span class="kpi-label">Total Candidates</span>
+    <strong class="kpi-value" id="kpiTotal">--</strong>
+  </div>
+  <div class="kpi-card card">
+    <span class="kpi-label">Average Talent Score</span>
+    <strong class="kpi-value" id="kpiAvgScore">--</strong>
+  </div>
+  <div class="kpi-card card">
+    <span class="kpi-label">High-Talent (&ge; 80)</span>
+    <strong class="kpi-value accent-green" id="kpiHighTalent">--</strong>
+  </div>
+  <div class="kpi-card card">
+    <span class="kpi-label">Shortlisted</span>
+    <strong class="kpi-value accent-blue" id="kpiShortlisted">--</strong>
+  </div>
+</section>
+
+<section class="insights-row">
+  <div class="card insights-card">
+    <div class="card-head">
+      <h2>Top Detected Skills</h2>
+      <span class="muted">24-Skill Vocabulary</span>
+    </div>
+    <div id="topSkillsChart" class="skills-bars">
+      <p class="muted">Loading skill analytics...</p>
+    </div>
+  </div>
+  <div class="card insights-card">
+    <div class="card-head">
+      <h2>Pipeline Stage Breakdown</h2>
+      <span class="muted">Current Statuses</span>
+    </div>
+    <div id="statusBreakdown" class="status-grid">
+      <p class="muted">Loading stage metrics...</p>
+    </div>
+  </div>
+</section>
+
+<section class="card pipeline-card">
+  <div class="filter-bar">
+    <input type="search" id="searchInput" placeholder="Search name, email, role, or skill..." />
+    <select id="statusFilter">
+      <option value="">All Statuses</option>
+      {% for st in statuses %}
+      <option value="{{ st }}">{{ st }}</option>
+      {% endfor %}
+    </select>
+    <select id="skillFilter">
+      <option value="">All 24 Skills</option>
+      {% for sk in skills_vocab %}
+      <option value="{{ sk }}">{{ sk }}</option>
+      {% endfor %}
+    </select>
+    <select id="minScoreFilter">
+      <option value="">Any Score</option>
+      <option value="80">Score 80+ (High Talent)</option>
+      <option value="70">Score 70+</option>
+      <option value="60">Score 60+</option>
+    </select>
+  </div>
+
+  <div class="table-responsive">
+    <table class="data-table" id="candidatesTable">
+      <thead>
+        <tr>
+          <th>Candidate</th>
+          <th>Target Role</th>
+          <th>Matched Skills</th>
+          <th>Talent Score</th>
+          <th>4D Breakdown</th>
+          <th>Status</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody id="candidatesTbody">
+        <tr><td colspan="7" class="empty-cell">Loading candidates...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}
+
+{% block scripts %}
+{% if user %}
+<script>
+  window.TALENTAI_USER = {{ user | tojson }};
+  window.TALENTAI_STATUSES = {{ statuses | tojson }};
+</script>
+{% endif %}
+{% endblock %}

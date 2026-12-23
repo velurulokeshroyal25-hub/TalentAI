@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+.env
+instance/demo_data.json
+*.log
+.DS_Store
+
+.aws-sam/
+instance/
+_pycache_/
+.env
+samconfig.toml
+*.csv

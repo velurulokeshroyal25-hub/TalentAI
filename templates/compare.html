@@ -1,0 +1,116 @@
+{% extends "base.html" %}
+{% block title %}Compare Candidates — TalentAI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">Compare Candidates</h1>
+    <p class="page-subtitle">Evaluate up to 4 candidates side by side across all four scoring dimensions and matched skills.</p>
+  </div>
+</div>
+
+<section class="card mb-3">
+  <form method="get" action="{{ url_for('main.compare') }}">
+    <div class="fw-700 text-sm mb-2">Select Candidates (2–4 recommended):</div>
+    <div class="chip-list mb-3">
+      {% for c in available %}
+        <label class="badge {% if c.id in selected_ids %}badge-primary{% else %}badge-slate{% endif %}" style="cursor:pointer; padding:6px 10px;">
+          <input type="checkbox" name="ids" value="{{ c.id }}" {% if c.id in selected_ids %}checked{% endif %} style="margin-right:6px;">
+          {{ c.extracted_name }} ({{ c.overall_score }})
+        </label>
+      {% endfor %}
+    </div>
+    <button type="submit" class="btn btn-primary btn-sm">Update Comparison</button>
+  </form>
+</section>
+
+{% if selected %}
+<section class="card">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Metric</th>
+          {% for c in selected %}
+            <th>
+              <a href="{{ url_for('main.candidate_detail', candidate_id=c.id) }}">{{ c.extracted_name }}</a>
+              <div class="text-subtle" style="text-transform:none;font-weight:500;">{{ c.tier }}</div>
+            </th>
+          {% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="fw-700">Overall Talent Score</td>
+          {% for c in selected %}
+            <td class="fw-700" style="font-size:1.25rem;color:var(--primary);">{{ c.overall_score }}/100</td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td>Impact (30%)</td>
+          {% for c in selected %}
+            <td>
+              <div class="fw-700">{{ c.impact_score }}</div>
+              <div class="bar-track mt-1"><div class="bar-fill impact" style="width:{{ c.impact_score }}%"></div></div>
+            </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td>Brevity (20%)</td>
+          {% for c in selected %}
+            <td>
+              <div class="fw-700">{{ c.brevity_score }}</div>
+              <div class="bar-track mt-1"><div class="bar-fill brevity" style="width:{{ c.brevity_score }}%"></div></div>
+            </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td>Style (25%)</td>
+          {% for c in selected %}
+            <td>
+              <div class="fw-700">{{ c.style_score }}</div>
+              <div class="bar-track mt-1"><div class="bar-fill style" style="width:{{ c.style_score }}%"></div></div>
+            </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td>Soft Skills (25%)</td>
+          {% for c in selected %}
+            <td>
+              <div class="fw-700">{{ c.soft_skills_score }}</div>
+              <div class="bar-track mt-1"><div class="bar-fill soft" style="width:{{ c.soft_skills_score }}%"></div></div>
+            </td>
+          {% endfor %}
+        </tr>
+        <tr>
+          <td>Skill Coverage</td>
+          {% for c in selected %}<td>{{ c.skill_count }}/24 skills</td>{% endfor %}
+        </tr>
+        <tr>
+          <td>Experience</td>
+          {% for c in selected %}<td>{{ (c.experience_years|string + ' yrs') if c.experience_years else '—' }}</td>{% endfor %}
+        </tr>
+        <tr>
+          <td>Education</td>
+          {% for c in selected %}<td class="text-sm">{{ c.education|join(', ') or '—' }}</td>{% endfor %}
+        </tr>
+        <tr>
+          <td>Matched Skills</td>
+          {% for c in selected %}
+            <td>
+              <div class="chip-list">
+                {% for s in c.skills %}<span class="chip">{{ s }}</span>{% endfor %}
+              </div>
+            </td>
+          {% endfor %}
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% else %}
+  <div class="card">
+    <p class="text-muted mb-0">Select at least one candidate above (ideally 2–4) to view a side-by-side talent comparison.</p>
+  </div>
+{% endif %}
+{% endblock %}

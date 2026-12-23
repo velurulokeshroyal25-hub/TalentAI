@@ -1,0 +1,27 @@
+Maya Lin
+maya.lin@cloudmail.io | +1 (415) 555-0192 | San Francisco, CA
+
+SUMMARY
+Senior Backend Engineer with 6+ years of experience building scalable, event-driven cloud systems.
+Proactive leader passionate about automation, reliability, and mentoring cross-functional engineering teams.
+
+EXPERIENCE
+Senior Software Engineer | Nimbus Cloud Systems | 2022 - Present
+- Architected Python and Flask microservices on AWS deployed with Docker and Kubernetes, supporting 120,000+ daily active users.
+- Reduced API p95 latency by 42% by refactoring PostgreSQL queries and optimizing REST API pagination.
+- Automated CI/CD deployment pipelines on Linux, cutting release time from 45 minutes to 6 minutes.
+- Mentored 5 junior engineers, led agile sprint planning, and presented technical roadmaps to executive stakeholders.
+
+Software Engineer | Vector Analytics | 2019 - 2022
+- Built data analysis pipelines using Python, Pandas, and SQL, saving analysts 18 hours per week.
+- Collaborated with frontend developers using React, TypeScript, HTML, and CSS to ship real-time dashboards.
+- Resolved critical production incidents via systematic root-cause troubleshooting and thorough documentation.
+
+SKILLS
+Python, SQL, Flask, AWS, Docker, Kubernetes, Git, Linux, REST API, Data Analysis, Pandas, PostgreSQL, CI/CD, React, TypeScript, HTML, CSS
+
+EDUCATION
+M.S. in Computer Science, Stanford University
+
+PROJECTS
+- Open-Source Resume Parser: Built an ML classification pipeline with TensorFlow and Machine Learning achieving 93% accuracy.

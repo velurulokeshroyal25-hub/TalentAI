@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Create Account — TalentAI{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+  <div class="card">
+    <h1 class="page-title">Create Account</h1>
+    <p class="page-subtitle mb-3">Self-registered accounts receive the standard user role (own uploads only).</p>
+
+    <form method="post" action="{{ url_for('auth.register') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label class="form-label" for="reg-name">Full Name</label>
+        <input class="form-control" id="reg-name" name="full_name" type="text" required minlength="2" placeholder="Alex Rivera">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="reg-email">Email Address</label>
+        <input class="form-control" id="reg-email" name="email" type="email" required placeholder="alex@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="reg-password">Password (min 8 chars)</label>
+        <input class="form-control" id="reg-password" name="password" type="password" required minlength="8" autocomplete="new-password">
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="reg-confirm">Confirm Password</label>
+        <input class="form-control" id="reg-confirm" name="confirm_password" type="password" required minlength="8" autocomplete="new-password">
+      </div>
+      <button type="submit" class="btn btn-primary" style="width: 100%;">Create Account</button>
+    </form>
+
+    <p class="text-sm text-muted mt-3 mb-0">
+      Already have an account? <a href="{{ url_for('auth.login') }}">Sign in</a>
+    </p>
+  </div>
+</div>
+{% endblock %}

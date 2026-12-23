@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}SNS & Activity Logs{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div>
+    <h1>Event-Driven Pipeline &amp; Amazon SNS Logs</h1>
+    <p class="muted">Audit trail of resume parsing, high-talent alerts, status updates, and CSV exports.</p>
+  </div>
+  <button id="refreshActivityBtn" type="button" class="btn btn-outline">Refresh Logs</button>
+</section>
+
+<section class="card pipeline-card">
+  <div class="table-responsive">
+    <table class="data-table">
+      <thead>
+        <tr>
+          <th>Timestamp</th>
+          <th>Event Type</th>
+          <th>Summary</th>
+          <th>Actor</th>
+          <th>SNS Delivery</th>
+          <th>Message ID</th>
+        </tr>
+      </thead>
+      <tbody id="activityTbody">
+        <tr><td colspan="6" class="empty-cell">Loading event logs...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

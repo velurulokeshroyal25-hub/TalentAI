@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}My Uploads — TalentAI{% endblock %}
+
+{% block content %}
+<div class="page-header">
+  <div>
+    <h1 class="page-title">My Resume Dashboard</h1>
+    <p class="page-subtitle">Upload PDF, DOCX, or TXT resumes to inspect your structured profile and talent score. Only your own uploads appear here.</p>
+  </div>
+</div>
+
+<section class="grid grid-4 mb-3">
+  <div class="kpi-card">
+    <div class="kpi-label">My Resumes</div>
+    <div class="kpi-value">{{ stats.total_resumes }}</div>
+    <div class="kpi-meta">Private to your account</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Average Score</div>
+    <div class="kpi-value">{{ stats.avg_overall }}</div>
+    <div class="kpi-meta">Out of 100</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Highest Score</div>
+    <div class="kpi-value">{{ stats.top_score }}</div>
+    <div class="kpi-meta">Best-scoring upload</div>
+  </div>
+  <div class="kpi-card">
+    <div class="kpi-label">Avg Processing</div>
+    <div class="kpi-value">{{ stats.avg_processing_ms }}<span style="font-size:1rem;font-weight:600;"> ms</span></div>
+    <div class="kpi-meta">Real-time pipeline latency</div>
+  </div>
+</section>
+
+<section class="card mb-3">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">Upload New Resume</h2>
+      <p class="card-subtitle">Triggers extraction → regex NLP parsing → 4-dimension scoring → audit log.</p>
+    </div>
+    <span class="badge badge-slate">PDF · DOCX · TXT · Max 5 MB</span>
+  </div>
+
+  <form method="post" action="{{ url_for('main.upload') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <div class="dropzone" data-dropzone>
+      <input class="dropzone-input" id="resume-upload" type="file" name="resume" accept=".pdf,.docx,.txt" required>
+      <div class="dropzone-icon">📄</div>
+      <div class="fw-700">Drag &amp; drop a resume here, or click to browse</div>
+      <div class="text-subtle text-sm mt-1">Supported formats: PDF, Microsoft Word (.docx), Plain Text (.txt)</div>
+      <div class="dropzone-file" data-file-label></div>
+      <div class="mt-2">
+        <button type="submit" class="btn btn-primary">Analyze Resume</button>
+      </div>
+    </div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-header">
+    <div>
+      <h2 class="card-title">My Uploaded Resumes</h2>
+      <p class="card-subtitle">{{ candidates|length }} record(s)</p>
+    </div>
+    <div class="flex gap-2 flex-wrap">
+      <form class="filter-bar" method="get" action="{{ url_for('main.dashboard') }}">
+        <input class="form-control" type="text" name="q" value="{{ search }}" placeholder="Search name or skill...">
+        <button type="submit" class="btn btn-secondary btn-sm">Filter</button>
+      </form>
+      <button type="button" class="btn btn-secondary btn-sm" data-compare-selected>Compare Selected</button>
+    </div>
+  </div>
+
+  {% if candidates %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th></th>
+          <th>Candidate</th>
+          <th>Format</th>
+          <th>Skills</th>
+          <th>Impact</th>
+          <th>Brevity</th>
+          <th>Style</th>
+          <th>Soft Skills</th>
+          <th>Overall</th>
+          <th>Tier</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for c in candidates %}
+        <tr>
+          <td><input class="compare-check" type="checkbox" value="{{ c.id }}" aria-label="Select {{ c.extracted_name }} to compare"></td>
+          <td>
+            <div class="fw-700"><a href="{{ url_for('main.candidate_detail', candidate_id=c.id) }}">{{ c.extracted_name }}</a></div>
+            <div class="text-subtle text-sm">{{ c.original_filename }}</div>
+          </td>
+          <td><span class="badge badge-slate">{{ c.file_type.upper() }}</span></td>
+          <td>{{ c.skill_count }}/24</td>
+          <td>{{ c.impact_score }}</td>
+          <td>{{ c.brevity_score }}</td>
+          <td>{{ c.style_score }}</td>
+          <td>{{ c.soft_skills_score }}</td>
+          <td class="fw-700">{{ c.overall_score }}</td>
+          <td>
+            {% if c.tier == 'Strong Match' %}
+              <span class="badge badge-emerald">{{ c.tier }}</span>
+            {% elif c.tier == 'Qualified' %}
+              <span class="badge badge-primary">{{ c.tier }}</span>
+            {% elif c.tier == 'Developing' %}
+              <span class="badge badge-amber">{{ c.tier }}</span>
+            {% else %}
+              <span class="badge badge-rose">{{ c.tier }}</span>
+            {% endif %}
+          </td>
+          <td>
+            <div class="flex gap-2">
+              <a class="btn btn-secondary btn-sm" href="{{ url_for('main.candidate_detail', candidate_id=c.id) }}">View</a>
+              <form class="inline-form" method="post" action="{{ url_for('main.candidate_delete', candidate_id=c.id) }}"
+                    data-confirm="Delete '{{ c.extracted_name }}' permanently?">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-danger btn-sm">Delete</button>
+              </form>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="text-muted mb-0">No resumes uploaded yet. Drop a PDF, DOCX, or TXT file above to run the TalentAI pipeline.</p>
+  {% endif %}
+</section>
+{% endblock %}
